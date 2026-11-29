@@ -108,23 +108,78 @@
     <!-- ABA 2: RELATÓRIOS E AUDITORIA (GESTOR) -->
     <section id="view-gestao" class="view-screen">
       <div class="gestao-wrapper">
-        <div class="kpi-scroll-container">
-          <div class="kpi-card">
-            <span class="kpi-name">Emitidas</span>
-            <span class="kpi-num" id="stat-emitidas">0</span>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          
+          <!-- Gráfico de Barras: Volume de Senhas -->
+          <div class="mobile-card" style="padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <h4 style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">Resumo de Senhas</h4>
+
+            <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                  <span>Emitidas</span>
+                  <strong id="stat-emitidas">0</strong>
+                </div>
+                <div style="height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden;">
+                  <div id="bar-emitidas" style="height: 100%; width: 0%; background: #3b82f6; border-radius: 999px; transition: width 0.4s ease;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                  <span>Atendidas</span>
+                  <strong id="stat-atendidas">0</strong>
+                </div>
+                <div style="height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden;">
+                  <div id="bar-atendidas" style="height: 100%; width: 0%; background: #22c55e; border-radius: 999px; transition: width 0.4s ease;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                  <span>Não Compareceu</span>
+                  <strong id="stat-abandonos" style="color: #ef4444;">0 (0%)</strong>
+                </div>
+                <div style="height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden;">
+                  <div id="bar-abandonos" style="height: 100%; width: 0%; background: #ef4444; border-radius: 999px; transition: width 0.4s ease;"></div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-name">Atendidas</span>
-            <span class="kpi-num" id="stat-atendidas">0</span>
+
+          <!-- Gráfico de Rosca SVG: Taxa de Comparecimento e Tempo Médio -->
+          <div class="mobile-card" style="padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h4 style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">Comparecimento</h4>
+              <span id="stat-tm" style="font-size: 0.8rem; font-weight: 700; color: #38bdf8;">TM: 0 min</span>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: center; gap: 1.25rem; flex: 1;">
+              <div style="position: relative; width: 104px; height: 104px; flex-shrink: 0;">
+                <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; transform: rotate(-90deg);">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="12"></circle>
+                  <circle id="donut-atendidas" cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="12" stroke-dasharray="0 251.33" stroke-dashoffset="0" style="transition: stroke-dasharray 0.4s ease;"></circle>
+                  <circle id="donut-abandonos" cx="50" cy="50" r="40" fill="none" stroke="#ef4444" stroke-width="12" stroke-dasharray="0 251.33" stroke-dashoffset="0" style="transition: stroke-dasharray 0.4s ease, stroke-dashoffset 0.4s ease;"></circle>
+                </svg>
+                <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                  <strong id="donut-percent" style="font-size: 1.05rem; line-height: 1;">0%</strong>
+                  <span style="font-size: 0.65rem; color: var(--text-muted);">Atend.</span>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8rem;">
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
+                  <span>Atendidas</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <span style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
+                  <span>Não Compareceu</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-name">Não Compareceu</span>
-            <span class="kpi-num danger" id="stat-abandonos">0 (0%)</span>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-name">Tempo Médio</span>
-            <span class="kpi-num" id="stat-tm">0 min</span>
-          </div>
+
         </div>
 
         <div class="mobile-card audit-container">
@@ -212,7 +267,7 @@
             tab.classList.add('active');
             const viewId = `view-${tab.dataset.view}`;
             document.getElementById(viewId).classList.add('active');
-            roleBadge.textContent = tab.dataset.title;
+            if (roleBadge) roleBadge.textContent = tab.dataset.title;
           });
         });
       },
@@ -363,6 +418,35 @@
         }
       },
 
+      updateCharts(rel) {
+        const emitidas = rel.totalEmitidas || 0;
+        const atendidas = rel.totalAtendidas || 0;
+        const abandonos = rel.totalAbandonadas || 0;
+        const maxVal = Math.max(emitidas, atendidas, abandonos, 1);
+
+        document.getElementById('stat-emitidas').textContent = emitidas;
+        document.getElementById('stat-atendidas').textContent = atendidas;
+        document.getElementById('stat-abandonos').textContent = `${abandonos} (${rel.taxaAbandonoPercentual || 0}%)`;
+        document.getElementById('stat-tm').textContent = `TM: ${rel.tempoMedioAtendimentoMinutos || 0} min`;
+
+        document.getElementById('bar-emitidas').style.width = `${(emitidas / maxVal) * 100}%`;
+        document.getElementById('bar-atendidas').style.width = `${(atendidas / maxVal) * 100}%`;
+        document.getElementById('bar-abandonos').style.width = `${(abandonos / maxVal) * 100}%`;
+
+        const circunferencia = 251.33;
+        const totalEncerradas = atendidas + abandonos;
+        const pctAtend = totalEncerradas > 0 ? (atendidas / totalEncerradas) * 100 : 0;
+        const pctAband = totalEncerradas > 0 ? (abandonos / totalEncerradas) * 100 : 0;
+
+        const lenAtend = (pctAtend / 100) * circunferencia;
+        const lenAband = (pctAband / 100) * circunferencia;
+
+        document.getElementById('donut-atendidas').setAttribute('stroke-dasharray', `${lenAtend} ${circunferencia}`);
+        document.getElementById('donut-abandonos').setAttribute('stroke-dasharray', `${lenAband} ${circunferencia}`);
+        document.getElementById('donut-abandonos').setAttribute('stroke-dashoffset', `${-lenAtend}`);
+        document.getElementById('donut-percent').textContent = `${Math.round(pctAtend)}%`;
+      },
+
       async syncData() {
         try {
           // 1. Contadores de fila
@@ -378,10 +462,7 @@
           const resRel = await fetch(`${API_BASE}/guiches/relatorio-gestao`);
           if (resRel.ok) {
             const rel = await resRel.json();
-            document.getElementById('stat-emitidas').textContent = rel.totalEmitidas;
-            document.getElementById('stat-atendidas').textContent = rel.totalAtendidas;
-            document.getElementById('stat-abandonos').textContent = `${rel.totalAbandonadas} (${rel.taxaAbandonoPercentual}%)`;
-            document.getElementById('stat-tm').textContent = `${rel.tempoMedioAtendimentoMinutos} min`;
+            this.updateCharts(rel);
 
             const cardsContainer = document.getElementById('audit-cards');
             if (rel.auditoriaRecente && rel.auditoriaRecente.length > 0) {
