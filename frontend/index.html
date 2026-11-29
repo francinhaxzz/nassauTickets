@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NassauTickets</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Topo -->
+  <header class="mobile-header">
+    <div class="header-content">
+      <div class="brand-info">
+        <h1 class="brand-title">NassauTickets</h1>
+        <span class="status-indicator" id="system-status">Aberto (07h-17h)</span>
+      </div>
+      
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="theme-btn" aria-label="Alternar Tema" onclick="labApp.toggleTheme()">
+          <span id="theme-icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="mobile-body">
+
+    <!-- 1. TÓTEM AUTOATENDIMENTO (AC) -->
+    <section id="view-totem" class="view-screen active">
+      <div class="totem-wrapper">
+        <div class="instruction-box">
+          <h2>Tire a sua Senha</h2>
+          <p>Selecione uma das opções abaixo para ser atendido:</p>
+        </div>
+
+        <div class="touch-action-list">
+          <button class="touch-card sp" onclick="labApp.emitirSenha('SP')">
+            <div class="card-tag">SP</div>
+            <div class="card-details">
+              <strong>Atendimento Prioritário</strong>
+            </div>
+          </button>
+
+          <button class="touch-card se" onclick="labApp.emitirSenha('SE')">
+            <div class="card-tag">SE</div>
+            <div class="card-details">
+              <strong>Levantamento de Exames</strong>
+            </div>
+          </button>
+
+          <button class="touch-card sg" onclick="labApp.emitirSenha('SG')">
+            <div class="card-tag">SG</div>
+            <div class="card-details">
+              <strong>Atendimento Geral</strong>
+            </div>
+          </button>
+        </div>
+
+        <!-- Comprovativo Impresso Virtual -->
+        <div id="totem-ticket-modal" class="ticket-modal hidden" onclick="this.classList.add('hidden')">
+          <div class="ticket-receipt">
+            <h3>Comprovativo de Atendimento</h3>
+            <div class="receipt-number" id="preview-number">--</div>
+            <div class="receipt-type" id="preview-type">--</div>
+            <div class="receipt-meta" id="preview-time">--</div>
+            <p class="receipt-footer">Aguarde a indicação no ecrã do painel</p>
+            <div class="tap-hint">Toque para fechar</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PAINEL DE CHAMADA (TV / DISPLAY) -->
+    <section id="view-painel" class="view-screen">
+      <div class="painel-wrapper">
+        <div class="tv-live-card">
+          <div class="call-flag hidden" id="tv-call-badge">ÚLTIMA CHAMADA</div>
+          <span class="label">A SER ATENDIDO AGORA</span>
+          <div class="active-ticket-num" id="tv-current-ticket">---</div>
+          <div class="active-guiche-target" id="tv-current-guiche">AGUARDE CHAMADA</div>
+        </div>
+
+        <div class="recent-calls-wrapper">
+          <h3>Últimas 5 Chamadas</h3>
+          <ul class="mobile-history-list" id="tv-history-list">
+            <li class="history-item empty">Nenhuma chamada recente registada</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navegação Inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" data-view="totem" data-role="Totem (AC)">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+        <line x1="12" y1="18" x2="12" y2="18"></line>
+      </svg>
+      <span>Totem</span>
+    </button>
+
+    <button class="nav-tab" data-view="painel" data-role="Painel TV">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
+        <polyline points="17 2 12 7 7 2"></polyline>
+      </svg>
+      <span>Painel TV</span>
+    </button>
+  </nav>
+
+  <!-- Script Embutido: Conecta diretamente à API REST do Backend -->
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+
+    const labApp = {
+      isDarkTheme: false,
+      lastSeenTicketId: null,
+
+      init() {
+        this.setupTheme();
+        this.setupNavigation();
+        this.checkExpediente();
+        this.startPolling();
+      },
+
+      setupTheme() {
+        const saved = localStorage.getItem('labcare_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        this.setTheme(saved === 'dark' || (!saved && prefersDark));
+      },
+
+      toggleTheme() {
+        this.setTheme(!this.isDarkTheme);
+      },
+
+      setTheme(isDark) {
+        this.isDarkTheme = isDark;
+        const icon = document.getElementById('theme-icon');
+        if (isDark) {
+          document.body.classList.add('dark-theme');
+          if (icon) icon.textContent = '☀️';
+          localStorage.setItem('labcare_theme', 'dark');
+        } else {
+          document.body.classList.remove('dark-theme');
+          if (icon) icon.textContent = '🌙';
+          localStorage.setItem('labcare_theme', 'light');
+        }
+      },
+
+      setupNavigation() {
+        const tabs = document.querySelectorAll('.bottom-nav .nav-tab');
+        const roleIndicator = document.getElementById('role-indicator');
+
+        tabs.forEach(tab => {
+          tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.view-screen').forEach(s => s.classList.remove('active'));
+
+            tab.classList.add('active');
+            const viewId = `view-${tab.dataset.view}`;
+            document.getElementById(viewId).classList.add('active');
+            roleIndicator.textContent = tab.dataset.role;
+          });
+        });
+      },
+
+      checkExpediente() {
+        const hora = new Date().getHours();
+        const statusElem = document.getElementById('system-status');
+        if (hora >= 7 && hora < 17) {
+          statusElem.textContent = "Aberto (07h-17h)";
+        } else {
+          statusElem.textContent = "Fechado";
+          statusElem.style.backgroundColor = "rgba(220, 38, 38, 0.2)";
+          statusElem.style.color = "#ef4444";
+          statusElem.style.borderColor = "#ef4444";
+        }
+      },
+
+      async emitirSenha(tipo) {
+        try {
+          const res = await fetch(`${API_BASE}/senhas/emitir`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tipo })
+          });
+          const dados = await res.json();
+          if (dados.sucesso && dados.senha) {
+            const senha = dados.senha;
+            document.getElementById('preview-number').textContent = senha.id;
+            document.getElementById('preview-type').textContent = 
+              tipo === 'SP' ? 'PRIORITÁRIO' : (tipo === 'SE' ? 'EXAMES' : 'GERAL');
+            document.getElementById('preview-time').textContent = new Date(senha.emissionTime).toLocaleTimeString('pt-BR');
+            document.getElementById('totem-ticket-modal').classList.remove('hidden');
+          } else {
+            alert(dados.erro || 'Falha ao emitir senha.');
+          }
+        } catch (err) {
+          alert('Erro de conexão com o servidor Node.js.');
+        }
+      },
+
+      async atualizarPainelTV() {
+        try {
+          const res = await fetch(`${API_BASE}/guiches/relatorio-gestao`);
+          if (!res.ok) return;
+          const dados = await res.json();
+          const senhas = dados.auditoriaRecente || [];
+          
+          const chamadas = senhas.filter(s => ['CHAMADA', 'CHAMADA_NOVAMENTE', 'EM_ATENDIMENTO'].includes(s.status));
+          if (chamadas.length > 0) {
+            const atual = chamadas[0];
+            document.getElementById('tv-current-ticket').textContent = atual.id;
+            document.getElementById('tv-current-guiche').textContent = (atual.guiche || 'GUICHÊ').toUpperCase();
+            
+            const badge = document.getElementById('tv-call-badge');
+            if (atual.status === 'CHAMADA_NOVAMENTE') {
+              badge.classList.remove('hidden');
+            } else {
+              badge.classList.add('hidden');
+            }
+
+            // Síntese de voz na TV quando uma nova senha é chamada
+            if (atual.id !== this.lastSeenTicketId) {
+              this.lastSeenTicketId = atual.id;
+              this.anunciarVoz(atual);
+            }
+          }
+
+          const historyElem = document.getElementById('tv-history-list');
+          const historico = senhas.filter(s => s.guiche).slice(0, 5);
+          if (historico.length > 0) {
+            historyElem.innerHTML = historico.map(s => `
+              <li class="history-item">
+                <span>${s.id}</span>
+                <strong>${s.guiche}</strong>
+              </li>
+            `).join('');
+          }
+        } catch (e) {}
+      },
+
+      anunciarVoz(senha) {
+        if (!('speechSynthesis' in window)) return;
+        let tipo = "Geral";
+        if (senha.tipo === 'SP') tipo = "Prioritária";
+        if (senha.tipo === 'SE') tipo = "Exames";
+        const seq = senha.id.slice(-3);
+        const texto = `Senha ${tipo}, número ${seq}, dirija-se ao ${senha.guiche}.`;
+        const utterance = new SpeechSynthesisUtterance(texto);
+        utterance.lang = 'pt-BR';
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+      },
+
+      startPolling() {
+        this.atualizarPainelTV();
+        setInterval(() => this.atualizarPainelTV(), 2000);
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => labApp.init());
+  </script>
+</body>
+</html>

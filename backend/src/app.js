@@ -1,45 +1,33 @@
-// Importa o framework Express.
-const express = require("express");
+// Servidor Principal Express (API REST NassauTickets)
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
 
-// Importa o pacote dotenv.
-const dotenv = require("dotenv");
+const senhaRoutes = require('./routes/senhaRoutes');
+const guicheRoutes = require('./routes/guicheRoutes');
 
-// Carrega as variáveis de ambiente.
-dotenv.config();
-
-// Importa as rotas relacionadas aos guichês.
-const guicheRoutes = require("./routes/guicheRoutes");
-
-// Importa as rotas relacionadas as senhas
-const senhaRoutes = require("./routes/senhaRoutes");
-
-// Cria a aplicação Express.
 const app = express();
 
-// Define a porta utilizada pelo servidor.
-const PORT = process.env.PORT || 3000;
-
-// Permite que a aplicação receba dados no formato JSON.
+// Middlewares essenciais
+app.use(cors());
 app.use(express.json());
 
-// Cria uma rota simples para verificar se a API está funcionando.
-app.get("/", (req, res) => {
+// Se desejar servir as páginas do front-end diretamente pelo backend
+app.use(express.static(path.join(__dirname, '../../frontend')));
 
-    // Retorna uma resposta JSON.
-    res.json({
-        mensagem: "API nassauTickets funcionando!"
-    });
+// Registro de Rotas da API
+app.use('/api/senhas', senhaRoutes);
+app.use('/api/guiches', guicheRoutes);
+
+// Rota de Healthcheck
+app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'API NassauTickets ativa', timestamp: new Date().toISOString() });
 });
 
-// Define o endereço das rotas relacionadas aos guichês.
-app.use("/api/guiches", guicheRoutes);
-
-// Uso das rotas da senha
-app.use("/api/senhas", senhaRoutes);
-
-// Inicia o servidor.
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-
-    // Exibe uma mensagem no terminal.
-    console.log(`Servidor nassauTickets rodando na porta ${PORT}`);
+    console.log(`Servidor rodando com sucesso na porta ${PORT}`);
+    console.log(`Documentação / Endpoints: http://localhost:${PORT}/health`);
 });
+
+module.exports = app;
