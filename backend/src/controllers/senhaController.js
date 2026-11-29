@@ -1,132 +1,105 @@
-// Importa a conexão com o banco de dados.
-const pool = require("../config/database");
+// Controlador HTTP das Rotas de Senhas
+const filaService = require('../services/filaService');
 
-// Função responsável pela emissão de uma nova senha.
-async function emitirSenha(req, res) {
+const senhaController = {
+    // POST /api/senhas/emitir
+    async emitir(req, res) {
+        try {
+            const { tipo } = req.body;
+            if (!['SP', 'SE', 'SG'].includes(tipo)) {
+                return res.status(400).json({ erro: 'Tipo de senha inválido. Utilize SP, SE ou SG.' });
+            }
 
-    // Obtém o tipo de senha enviado pelo cliente.
-    const { tipo } = req.body;
-
-    // Define os tipos de senha permitidos pelo sistema.
-    const tiposPermitidos = ["SP", "SG", "SE"];
-
-    // Verifica se o tipo informado é válido.
-    if (!tiposPermitidos.includes(tipo)) {
-
-        // Retorna erro HTTP 400 caso o tipo seja inválido.
-        return res.status(400).json({
-            mensagem: "Tipo de senha inválido. Utilize SP, SG ou SE."
-        });
-    }
-
-    // Variável que armazenará a conexão utilizada na transação.
-    let connection;
-
-    try {
-
-        // Obtém uma conexão do pool.
-        connection = await pool.getConnection();
-
-        // Inicia uma transação no banco.
-        await connection.beginTransaction();
-
-        // Obtém a data atual diretamente do MySQL.
-        const [dataResultado] = await connection.query(
-            "SELECT DATE_FORMAT(CURDATE(), '%y%m%d') AS data_codigo"
-        );
-
-        // Armazena a data no formato YYMMDD.
-        const dataCodigo = dataResultado[0].data_codigo;
-
-        // Busca a maior sequência utilizada hoje para o tipo solicitado.
-        const [resultadoSequencia] = await connection.query(
-            `
-            SELECT COALESCE(
-                MAX(CAST(RIGHT(numero, 3) AS UNSIGNED)),
-                0
-            ) AS ultima_sequencia
-            FROM senha
-            WHERE tipo = ?
-              AND DATE(data_hora_emissao) = CURDATE()
-            FOR UPDATE
-            `,
-            [tipo]
-        );
-
-        // Calcula a próxima sequência.
-        const proximaSequencia =
-            resultadoSequencia[0].ultima_sequencia + 1;
-
-        // Impede ultrapassar os três dígitos previstos no padrão.
-        if (proximaSequencia > 999) {
-
-            // Desfaz a transação.
-            await connection.rollback();
-
-            // Retorna erro ao cliente.
-            return res.status(409).json({
-                mensagem: "Limite diário de senhas deste tipo atingido."
+            const senha = await filaService.gerarSenha(tipo);
+            return res.status(201).json({
+                sucesso: true,
+                mensagem: 'Senha emitida com sucesso',
+                senha
             });
+        } catch (err) {
+            return res.status(500).json({ erro: err.message });
         }
+    },
 
-        // Completa a sequência com zeros à esquerda.
-        const sequenciaFormatada = String(
-            proximaSequencia
-        ).padStart(3, "0");
+    // POST /api/senhas/chamar
+    async chamarProxima(req, res) {
+        try {
+            const { guiche, atendente } = req.body;
+            if (!guiche) {
+                return res.status(400).json({ erro: 'Identificação do guichê é obrigatória.' });
+            }
 
-        // Monta o número final da senha.
-        const numeroSenha =
-            `${dataCodigo}-${tipo}${sequenciaFormatada}`;
+            const senha = await filaService.chamarProxima(guiche, atendente);
+            if (!senha) {
+                return res.status(200).json({ sucesso: false, mensagem: 'Não há utentes na fila de espera.' });
+            }
 
-        // Insere a nova senha no banco.
-        const [resultado] = await connection.query(
-            `
-            INSERT INTO senha (
-                numero,
-                tipo,
-                estado
-            )
-            VALUES (?, ?, 'AGUARDANDO')
-            `,
-            [numeroSenha, tipo]
-        );
-
-        // Confirma a transação.
-        await connection.commit();
-
-        // Retorna a senha criada.
-        return res.status(201).json({
-            id: resultado.insertId,
-            numero: numeroSenha,
-            tipo: tipo,
-            estado: "AGUARDANDO"
-        });
-
-    } catch (erro) {
-
-        // Desfaz a transação caso ela tenha sido iniciada.
-        if (connection) {
-            await connection.rollback();
+            return res.status(200).json({
+                sucesso: true,
+                mensagem: 'Próxima senha chamada com sucesso',
+                senha
+            });
+        } catch (err) {
+            return res.status(400).json({ erro: err.message });
         }
+    },
 
-        // Exibe o erro no terminal.
-        console.error("Erro ao emitir senha:", erro);
+    // POST /api/senhas/:id/chamar-novamente
+    async chamarNovamente(req, res) {
+        try {
+            const { id } = req.params;
+            const { guiche } = req.body;
+            const senha = await filaService.chamarNovamente(id, guiche);
+            return res.status(200).json({ sucesso: true, mensagem: 'Última chamada realizada', senha });
+        } catch (err) {
+            return res.status(400).json({ erro: err.message });
+        }
+    },
 
-        // Retorna erro HTTP 500.
-        return res.status(500).json({
-            mensagem: "Erro interno ao emitir senha."
-        });
+    // PATCH /api/senhas/:id/iniciar
+    async iniciar(req, res) {
+        try {
+            const { id } = req.params;
+            const senha = await filaService.iniciarAtendimento(id);
+            return res.status(200).json({ sucesso: true, mensagem: 'Atendimento iniciado', senha });
+        } catch (err) {
+            return res.status(400).json({ erro: err.message });
+        }
+    },
 
-    } finally {
+    // PATCH /api/senhas/:id/finalizar
+    async finalizar(req, res) {
+        try {
+            const { id } = req.params;
+            const { guiche } = req.body;
+            const senha = await filaService.finalizarAtendimento(id, guiche);
+            return res.status(200).json({ sucesso: true, mensagem: 'Atendimento finalizado com sucesso', senha });
+        } catch (err) {
+            return res.status(400).json({ erro: err.message });
+        }
+    },
 
-        // Devolve a conexão ao pool.
-        if (connection) {
-            connection.release();
+    // PATCH /api/senhas/:id/nao-compareceu
+    async marcarNaoCompareceu(req, res) {
+        try {
+            const { id } = req.params;
+            const { guiche } = req.body;
+            const senha = await filaService.marcarNaoCompareceu(id, guiche);
+            return res.status(200).json({ sucesso: true, mensagem: 'Senha descartada por não comparecimento', senha });
+        } catch (err) {
+            return res.status(400).json({ erro: err.message });
+        }
+    },
+
+    // GET /api/senhas/fila-status
+    async statusFila(req, res) {
+        try {
+            const status = await filaService.obterStatusFilas();
+            return res.status(200).json(status);
+        } catch (err) {
+            return res.status(500).json({ erro: err.message });
         }
     }
-}
-
-// Exporta a função para utilização nas rotas.
-module.exports = {
-    emitirSenha
 };
+
+module.exports = senhaController;
