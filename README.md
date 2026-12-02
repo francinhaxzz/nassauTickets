@@ -6,7 +6,15 @@ O **nassauTickets** tem como objetivo organizar e controlar o atendimento de um 
 
 > **Status do projeto:** Em desenvolvimento — Primeira fase.
 
----
+----
+
+## Demonstração
+
+Demonstração do fluxo em largura mobile (`390px`), com emissão de senha no Totem, atendimento no Painel Interno e atualização no Painel TV:
+
+https://github.com/francinhaxzz/nassauTickets/blob/main/Teste%20mobile.mp4
+
+----
 
 ## Objetivo
 
@@ -24,7 +32,7 @@ O projeto também tem como objetivo aplicar conhecimentos relacionados a:
 - Documentação de software;
 - Trabalho colaborativo e versionamento.
 
----
+----
 
 ## Membros
 
@@ -36,7 +44,7 @@ O projeto também tem como objetivo aplicar conhecimentos relacionados a:
 | Victor Emanuel dos Santos Brito | 01807084 | Desenvolvedor |
 | Ygor Lopes de Queiroz | 01802997 | Documentador |
 
----
+----
 
 ## Tecnologias
 
@@ -63,7 +71,7 @@ O projeto também tem como objetivo aplicar conhecimentos relacionados a:
 - GitHub
 - Visual Studio Code
 
----
+----
 
 ## Visão Geral do Sistema
 
@@ -81,7 +89,7 @@ Responsável por chamar clientes, iniciar atendimentos e finalizar os serviços 
 
 Responsável por solicitar uma senha por meio do sistema e aguardar sua chamada para atendimento.
 
----
+----
 
 ## Tipos de Senha
 
@@ -113,7 +121,7 @@ Exemplo:
 261004-SP001
 ```
 
----
+----
 
 ## Regras de Atendimento
 
@@ -135,7 +143,7 @@ As principais regras previstas são:
 - atendimentos iniciados antes do encerramento do expediente deverão ser concluídos;
 - senhas restantes na fila ao final do expediente deverão ser descartadas.
 
----
+----
 
 ## Máquina de Estados
 
@@ -163,7 +171,7 @@ NÃO_COMPARECEU
 
 quando o cliente não comparecer após as chamadas previstas.
 
----
+----
 
 ## Painel de Chamadas
 
@@ -171,7 +179,7 @@ O painel deverá apresentar as **5 últimas senhas chamadas**, juntamente com as
 
 A próxima senha da fila não deverá ser exibida antecipadamente.
 
----
+----
 
 ## Relatórios
 
@@ -185,7 +193,7 @@ O sistema deverá contemplar relatórios diários e mensais contendo informaçõ
 - tempo médio de atendimento;
 - informações de auditoria.
 
----
+----
 
 ## Arquitetura
 
