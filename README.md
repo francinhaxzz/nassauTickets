@@ -8,6 +8,14 @@ O **nassauTickets** tem como objetivo organizar e controlar o atendimento de um 
 
 ---
 
+## Demonstração
+
+O vídeo abaixo apresenta o funcionamento do sistema em visualização mobile (emissão de senhas no Totem, acesso ao Painel Interno e atualização do Painel TV):
+
+- [Assistir ao vídeo de demonstração (`teste-mobile.mp4`)](teste-mobile.mp4)
+
+---
+
 ## Objetivo
 
 Desenvolver uma aplicação Web capaz de auxiliar no controle do fluxo de atendimento de um laboratório, contemplando a emissão de senhas, gerenciamento de filas, chamadas nos guichês e acompanhamento dos atendimentos.
