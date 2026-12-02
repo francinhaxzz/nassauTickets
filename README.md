@@ -10,9 +10,9 @@ O **nassauTickets** tem como objetivo organizar e controlar o atendimento de um 
 
 ## Demonstração
 
-O vídeo abaixo apresenta o funcionamento do sistema em visualização mobile (emissão de senhas no Totem, acesso ao Painel Interno e atualização do Painel TV):
+Demonstração do fluxo em largura mobile (`390px`), com emissão de senha no Totem, atendimento no Painel Interno e atualização no Painel TV:
 
-- [Assistir ao vídeo de demonstração (`teste-mobile.mp4`)](teste-mobile.mp4)
+https://github.com/francinhaxzz/nassauTickets/blob/main/Teste%20mobile.mp4
 
 ---
 
