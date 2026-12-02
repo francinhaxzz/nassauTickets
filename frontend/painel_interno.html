@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NassauTickets</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+</head>
+<body class="atendente-standalone bloqueado">
+
+  <!-- Tela de Login do Painel Interno (cobre a página até a senha ser validada) -->
+  <div id="login-overlay" class="login-overlay">
+    <form id="login-form" class="login-card" onsubmit="adminApp.entrar(event)" autocomplete="off">
+      <h1 class="login-brand">NassauTickets</h1>
+      <p class="login-subtitle">Acesso ao painel interno</p>
+
+      <label for="login-senha" class="login-label">Senha</label>
+      <div class="login-input-wrap">
+        <input id="login-senha" type="password" class="login-input" placeholder="Digite a senha" required autofocus>
+        <button type="button" class="login-eye" aria-label="Mostrar senha" onclick="adminApp.alternarVisibilidadeSenha()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <p id="login-erro" class="login-erro" role="alert"></p>
+
+      <button id="login-btn" type="submit" class="cta-call-btn login-submit">Entrar</button>
+    </form>
+  </div>
+
+  <!-- Topo Operacional -->
+  <header class="mobile-header">
+    <div class="header-content">
+      <div class="brand-info">
+        <h1 class="brand-title">NassauTickets</h1>
+        <span class="status-indicator" id="system-status">Sincronizado</span>
+      </div>
+      
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="theme-btn" aria-label="Alternar Tema" onclick="adminApp.toggleTheme()">
+          <span id="theme-icon">🌙</span>
+        </button>
+        <button id="logout-btn" class="theme-btn" aria-label="Sair" title="Sair" onclick="adminApp.sair()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mobile-body">
+
+    <!-- ABA 1: TERMINAL DO ATENDENTE (AA) -->
+    <section id="view-atendente" class="view-screen active">
+      <div class="atendente-wrapper">
+        
+        <!-- Posto e Contadores de Fila -->
+        <div class="mobile-card guiche-bar">
+          <div class="input-field">
+            <label for="select-guiche"><strong>Posto de Atendimento</strong></label>
+            <select id="select-guiche" onchange="adminApp.salvarGuiche(this.value)">
+              <option value="Guichê 01">Guichê 01</option>
+              <option value="Guichê 02">Guichê 02</option>
+              <option value="Guichê 03">Guichê 03</option>
+              <option value="Guichê 04">Guichê 04</option>
+            </select>
+          </div>
+
+          <div class="queue-chips">
+            <span class="chip sp">SP: <strong id="count-sp">0</strong></span>
+            <span class="chip se">SE: <strong id="count-se">0</strong></span>
+            <span class="chip sg">SG: <strong id="count-sg">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Botão Primário: Chamar Próximo com Trava -->
+        <button id="btn-chamar-proximo" class="cta-call-btn" onclick="adminApp.chamarProximo()">
+          Chamar Próxima Senha
+        </button>
+
+        <!-- Área de Execução do Atendimento -->
+        <div class="mobile-card service-terminal">
+          <div id="atendente-no-ticket" class="empty-terminal-msg">
+            <div class="empty-icon">🪑</div>
+            <p>Nenhuma senha em atendimento neste posto.</p>
+            <small>Toque em "Chamar Próxima Senha" para iniciar.</small>
+          </div>
+
+          <div id="atendente-ticket-details" class="terminal-active-box hidden">
+            <div class="current-user-header">
+              <div>
+                <span class="user-ticket-id" id="aa-ticket-num">---</span>
+                <span class="service-type-label" id="aa-ticket-type">---</span>
+              </div>
+              <span class="state-badge" id="aa-ticket-status">CHAMADA</span>
+            </div>
+
+            <div class="timer-display">
+              <span class="timer-label">Duração do Atendimento:</span>
+              <span id="aa-timer" class="clock">00:00</span>
+            </div>
+
+            <div class="action-grid">
+              <button id="btn-chamar-novamente" class="m-btn btn-warn" onclick="adminApp.chamarNovamente()">
+                Última Chamada
+              </button>
+              <button id="btn-iniciar" class="m-btn btn-action" onclick="adminApp.iniciarAtendimento()">
+                Iniciar Atendimento
+              </button>
+              <button id="btn-finalizar" class="m-btn btn-finish" onclick="adminApp.finalizarAtendimento()" disabled>
+                Encerrar Atendimento
+              </button>
+              <button id="btn-abandonar" class="m-btn btn-danger" onclick="adminApp.marcarNaoCompareceu()">
+                Não Compareceu
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Histórico individual do atendente -->
+        <div class="mobile-card">
+          <h4 style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;">Os Meus Últimos Atendimentos</h4>
+          <div id="meus-atendimentos" class="audit-cards-list">
+            <p style="font-size:0.75rem; color:var(--text-muted);">Nenhum atendimento finalizado nesta sessão.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ABA 2: RELATÓRIOS E AUDITORIA (GESTOR) -->
+    <section id="view-gestao" class="view-screen">
+      <div class="gestao-wrapper">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          
+          <!-- Gráfico de Barras: Volume de Senhas -->
+          <div class="mobile-card" style="padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <h4 style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">Resumo de Senhas</h4>
+
+            <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                  <span>Emitidas</span>
+                  <strong id="stat-emitidas">0</strong>
+                </div>
+                <div style="height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden;">
+                  <div id="bar-emitidas" style="height: 100%; width: 0%; background: #3b82f6; border-radius: 999px; transition: width 0.4s ease;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                  <span>Atendidas</span>
+                  <strong id="stat-atendidas">0</strong>
+                </div>
+                <div style="height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden;">
+                  <div id="bar-atendidas" style="height: 100%; width: 0%; background: #22c55e; border-radius: 999px; transition: width 0.4s ease;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                  <span>Não Compareceu</span>
+                  <strong id="stat-abandonos" style="color: #ef4444;">0 (0%)</strong>
+                </div>
+                <div style="height: 10px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden;">
+                  <div id="bar-abandonos" style="height: 100%; width: 0%; background: #ef4444; border-radius: 999px; transition: width 0.4s ease;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico de Rosca SVG: Taxa de Comparecimento e Tempo Médio -->
+          <div class="mobile-card" style="padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <h4 style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">Comparecimento</h4>
+              <span id="stat-tm" style="font-size: 0.8rem; font-weight: 700; color: #38bdf8;">TM: 0 min</span>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: center; gap: 1.25rem; flex: 1;">
+              <div style="position: relative; width: 104px; height: 104px; flex-shrink: 0;">
+                <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; transform: rotate(-90deg);">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="12"></circle>
+                  <circle id="donut-atendidas" cx="50" cy="50" r="40" fill="none" stroke="#22c55e" stroke-width="12" stroke-dasharray="0 251.33" stroke-dashoffset="0" style="transition: stroke-dasharray 0.4s ease;"></circle>
+                  <circle id="donut-abandonos" cx="50" cy="50" r="40" fill="none" stroke="#ef4444" stroke-width="12" stroke-dasharray="0 251.33" stroke-dashoffset="0" style="transition: stroke-dasharray 0.4s ease, stroke-dashoffset 0.4s ease;"></circle>
+                </svg>
+                <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                  <strong id="donut-percent" style="font-size: 1.05rem; line-height: 1;">0%</strong>
+                  <span style="font-size: 0.65rem; color: var(--text-muted);">Atend.</span>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8rem;">
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
+                  <span>Atendidas</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <span style="width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block;"></span>
+                  <span>Não Compareceu</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="mobile-card audit-container">
+          <h3>Auditoria Geral dos Atendimentos</h3>
+          <div class="audit-cards-list" id="audit-cards">
+            <p class="empty-audit">Nenhum evento registado nesta sessão.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navegação Inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" data-view="atendente" data-title="TERMINAL AA">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+      </svg>
+      <span>Atendimento</span>
+    </button>
+
+    <button class="nav-tab" data-view="gestao" data-title="PAINEL GESTOR">
+      <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="20" x2="18" y2="10"></line>
+        <line x1="12" y1="20" x2="12" y2="4"></line>
+        <line x1="6" y1="20" x2="6" y2="14"></line>
+      </svg>
+      <span>Gestão / Métricas</span>
+    </button>
+  </nav>
+
+  <!-- Script Embutido do Atendente & Gestão chamando o Backend Node.js -->
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    const TOKEN_KEY = 'nassau_admin_token';
+
+    const adminApp = {
+      isDarkTheme: false,
+      timerInterval: null,
+      syncInterval: null,
+      secondsElapsed: 0,
+      currentGuiche: 'Guichê 01',
+      currentTicket: null,
+
+      async init() {
+        this.setupTheme();
+        this.setupNavigation();
+        this.loadGuiche();
+
+        // Se já existe uma sessão válida nesta aba, entra direto
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (token && await this.tokenValido(token)) {
+          this.liberarAcesso();
+        } else {
+          this.mostrarLogin();
+        }
+      },
+
+      // ---------- Autenticação ----------
+
+      async tokenValido(token) {
+        try {
+          const res = await fetch(`${API_BASE}/auth/verificar`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      },
+
+      async entrar(event) {
+        event.preventDefault();
+        const input = document.getElementById('login-senha');
+        const erro = document.getElementById('login-erro');
+        const btn = document.getElementById('login-btn');
+        erro.textContent = '';
+        btn.disabled = true;
+        btn.textContent = 'Verificando...';
+
+        try {
+          const res = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ senha: input.value })
+          });
+          const dados = await res.json();
+          if (res.ok && dados.token) {
+            sessionStorage.setItem(TOKEN_KEY, dados.token);
+            input.value = '';
+            this.liberarAcesso();
+          } else {
+            erro.textContent = dados.erro || 'Não foi possível entrar.';
+            input.select();
+          }
+        } catch (e) {
+          erro.textContent = 'Erro de conexão com o servidor.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Entrar';
+        }
+      },
+
+      sair(mensagem) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        this.stopTimer();
+        if (this.syncInterval) {
+          clearInterval(this.syncInterval);
+          this.syncInterval = null;
+        }
+        this.currentTicket = null;
+        this.resetTerminalView();
+        this.mostrarLogin(mensagem);
+      },
+
+      mostrarLogin(mensagem) {
+        document.body.classList.add('bloqueado');
+        document.getElementById('login-overlay').classList.remove('hidden');
+        document.getElementById('login-erro').textContent = mensagem || '';
+        document.getElementById('login-senha').focus();
+      },
+
+      liberarAcesso() {
+        document.body.classList.remove('bloqueado');
+        document.getElementById('login-overlay').classList.add('hidden');
+        this.startSync();
+      },
+
+      alternarVisibilidadeSenha() {
+        const input = document.getElementById('login-senha');
+        input.type = input.type === 'password' ? 'text' : 'password';
+        input.focus();
+      },
+
+      // fetch que envia o token e volta ao login se a sessão expirar
+      async authFetch(url, options = {}) {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        const headers = { ...(options.headers || {}), 'Authorization': `Bearer ${token}` };
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          this.sair('Sessão expirada. Digite a senha novamente.');
+          throw new Error('não autorizado');
+        }
+        return res;
+      },
+
+      // ---------- Tema / Navegação ----------
+
+      setupTheme() {
+        const saved = localStorage.getItem('labcare_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        this.setTheme(saved === 'dark' || (!saved && prefersDark));
+      },
+
+      toggleTheme() {
+        this.setTheme(!this.isDarkTheme);
+      },
+
+      setTheme(isDark) {
+        this.isDarkTheme = isDark;
+        const icon = document.getElementById('theme-icon');
+        if (isDark) {
+          document.body.classList.add('dark-theme');
+          if (icon) icon.textContent = '☀️';
+          localStorage.setItem('labcare_theme', 'dark');
+        } else {
+          document.body.classList.remove('dark-theme');
+          if (icon) icon.textContent = '🌙';
+          localStorage.setItem('labcare_theme', 'light');
+        }
+      },
+
+      setupNavigation() {
+        const tabs = document.querySelectorAll('.bottom-nav .nav-tab');
+        const roleBadge = document.getElementById('header-role-badge');
+
+        tabs.forEach(tab => {
+          tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.view-screen').forEach(s => s.classList.remove('active'));
+
+            tab.classList.add('active');
+            const viewId = `view-${tab.dataset.view}`;
+            document.getElementById(viewId).classList.add('active');
+            if (roleBadge) roleBadge.textContent = tab.dataset.title;
+          });
+        });
+      },
+
+      loadGuiche() {
+        const saved = localStorage.getItem('labcare_guiche');
+        if (saved) {
+          this.currentGuiche = saved;
+          const select = document.getElementById('select-guiche');
+          if (select) select.value = saved;
+        }
+      },
+
+      salvarGuiche(val) {
+        this.currentGuiche = val;
+        localStorage.setItem('labcare_guiche', val);
+      },
+
+      async chamarProximo() {
+        if (this.currentTicket) {
+          alert(`Você já possui a senha ${this.currentTicket.id} em andamento. Conclua antes de chamar outra.`);
+          return;
+        }
+
+        try {
+          const res = await this.authFetch(`${API_BASE}/senhas/chamar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ guiche: this.currentGuiche, atendente: 'João F.' })
+          });
+          const dados = await res.json();
+          if (dados.sucesso && dados.senha) {
+            this.currentTicket = dados.senha;
+            this.renderTicketDetails(dados.senha);
+          } else {
+            alert(dados.mensagem || dados.erro || 'Fila vazia.');
+          }
+        } catch (err) {
+          if (err.message !== 'não autorizado') alert('Erro ao comunicar com o servidor.');
+        }
+      },
+
+      async chamarNovamente() {
+        if (!this.currentTicket) return;
+        try {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/chamar-novamente`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ guiche: this.currentGuiche })
+          });
+          const dados = await res.json();
+          if (dados.sucesso) {
+            this.currentTicket = dados.senha;
+            document.getElementById('aa-ticket-status').textContent = 'CHAMADA NOVAMENTE';
+          }
+        } catch (err) {}
+      },
+
+      async iniciarAtendimento() {
+        if (!this.currentTicket) return;
+        try {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/iniciar`, {
+            method: 'PATCH'
+          });
+          const dados = await res.json();
+          if (dados.sucesso) {
+            this.currentTicket = dados.senha;
+            document.getElementById('aa-ticket-status').textContent = 'EM_ATENDIMENTO';
+            document.getElementById('btn-iniciar').disabled = true;
+            document.getElementById('btn-chamar-novamente').disabled = true;
+            document.getElementById('btn-finalizar').disabled = false;
+            this.startTimer();
+          }
+        } catch (err) {}
+      },
+
+      async finalizarAtendimento() {
+        if (!this.currentTicket) return;
+        try {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/finalizar`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ guiche: this.currentGuiche })
+          });
+          const dados = await res.json();
+          if (dados.sucesso) {
+            this.stopTimer();
+            this.currentTicket = null;
+            this.resetTerminalView();
+            this.syncData();
+          }
+        } catch (err) {}
+      },
+
+      async marcarNaoCompareceu() {
+        if (!this.currentTicket) return;
+        try {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/nao-compareceu`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ guiche: this.currentGuiche })
+          });
+          const dados = await res.json();
+          if (dados.sucesso) {
+            this.stopTimer();
+            this.currentTicket = null;
+            this.resetTerminalView();
+            this.syncData();
+          }
+        } catch (err) {}
+      },
+
+      renderTicketDetails(ticket) {
+        document.getElementById('atendente-no-ticket').classList.add('hidden');
+        document.getElementById('atendente-ticket-details').classList.remove('hidden');
+
+        document.getElementById('aa-ticket-num').textContent = ticket.id;
+        document.getElementById('aa-ticket-status').textContent = ticket.status;
+        document.getElementById('aa-ticket-type').textContent = `Fila: ${ticket.tipo}`;
+
+        document.getElementById('btn-chamar-proximo').disabled = true;
+        document.getElementById('btn-iniciar').disabled = false;
+        document.getElementById('btn-chamar-novamente').disabled = false;
+        document.getElementById('btn-finalizar').disabled = true;
+        document.getElementById('aa-timer').textContent = "00:00";
+      },
+
+      resetTerminalView() {
+        document.getElementById('atendente-no-ticket').classList.remove('hidden');
+        document.getElementById('atendente-ticket-details').classList.add('hidden');
+        document.getElementById('btn-chamar-proximo').disabled = false;
+      },
+
+      startTimer() {
+        this.secondsElapsed = 0;
+        this.timerInterval = setInterval(() => {
+          this.secondsElapsed++;
+          const mins = String(Math.floor(this.secondsElapsed / 60)).padStart(2, '0');
+          const secs = String(this.secondsElapsed % 60).padStart(2, '0');
+          document.getElementById('aa-timer').textContent = `${mins}:${secs}`;
+        }, 1000);
+      },
+
+      stopTimer() {
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+      },
+
+      updateCharts(rel) {
+        const emitidas = rel.totalEmitidas || 0;
+        const atendidas = rel.totalAtendidas || 0;
+        const abandonos = rel.totalAbandonadas || 0;
+        const maxVal = Math.max(emitidas, atendidas, abandonos, 1);
+
+        document.getElementById('stat-emitidas').textContent = emitidas;
+        document.getElementById('stat-atendidas').textContent = atendidas;
+        document.getElementById('stat-abandonos').textContent = `${abandonos} (${rel.taxaAbandonoPercentual || 0}%)`;
+        document.getElementById('stat-tm').textContent = `TM: ${rel.tempoMedioAtendimentoMinutos || 0} min`;
+
+        document.getElementById('bar-emitidas').style.width = `${(emitidas / maxVal) * 100}%`;
+        document.getElementById('bar-atendidas').style.width = `${(atendidas / maxVal) * 100}%`;
+        document.getElementById('bar-abandonos').style.width = `${(abandonos / maxVal) * 100}%`;
+
+        const circunferencia = 251.33;
+        const totalEncerradas = atendidas + abandonos;
+        const pctAtend = totalEncerradas > 0 ? (atendidas / totalEncerradas) * 100 : 0;
+        const pctAband = totalEncerradas > 0 ? (abandonos / totalEncerradas) * 100 : 0;
+
+        const lenAtend = (pctAtend / 100) * circunferencia;
+        const lenAband = (pctAband / 100) * circunferencia;
+
+        document.getElementById('donut-atendidas').setAttribute('stroke-dasharray', `${lenAtend} ${circunferencia}`);
+        document.getElementById('donut-abandonos').setAttribute('stroke-dasharray', `${lenAband} ${circunferencia}`);
+        document.getElementById('donut-abandonos').setAttribute('stroke-dashoffset', `${-lenAtend}`);
+        document.getElementById('donut-percent').textContent = `${Math.round(pctAtend)}%`;
+      },
+
+      async syncData() {
+        try {
+          // 1. Contadores de fila
+          const resFila = await fetch(`${API_BASE}/senhas/status-fila`);
+          if (resFila.ok) {
+            const counts = await resFila.json();
+            document.getElementById('count-sp').textContent = counts.SP || 0;
+            document.getElementById('count-se').textContent = counts.SE || 0;
+            document.getElementById('count-sg').textContent = counts.SG || 0;
+          }
+
+          // 2. Relatórios de Gestão e Auditoria
+          const resRel = await fetch(`${API_BASE}/guiches/relatorio-gestao`);
+          if (resRel.ok) {
+            const rel = await resRel.json();
+            this.updateCharts(rel);
+
+            const cardsContainer = document.getElementById('audit-cards');
+            if (rel.auditoriaRecente && rel.auditoriaRecente.length > 0) {
+              cardsContainer.innerHTML = rel.auditoriaRecente.map(s => `
+                <div class="audit-item-card">
+                  <div class="audit-item-top">
+                    <span>${s.id} (${s.tipo})</span>
+                    <span>${s.status}</span>
+                  </div>
+                  <div class="audit-item-meta">
+                    <span>Guichê: ${s.guiche || 'N/A'}</span>
+                    <span>Emissão: ${s.emissionTime ? new Date(s.emissionTime).toLocaleTimeString('pt-BR') : '-'}</span>
+                  </div>
+                </div>
+              `).join('');
+            }
+          }
+        } catch (e) {}
+      },
+
+      startSync() {
+        if (this.syncInterval) return;
+        this.syncData();
+        this.syncInterval = setInterval(() => this.syncData(), 2000);
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => adminApp.init());
+  </script>
+</body>
+</html>
