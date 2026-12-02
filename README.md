@@ -342,9 +342,23 @@ DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=sua_senha
 DB_NAME=nassau_tickets
+
+# Senha de acesso ao Painel Interno (atendimento / gestão)
+ADMIN_PASSWORD=sua_senha_de_admin
+ADMIN_TOKEN_SECRET=um_texto_longo_e_aleatorio
+ADMIN_SESSAO_HORAS=8
 ```
 
 > O arquivo `.env` não deve ser enviado ao repositório.
+
+### Acesso ao Painel Interno
+
+A página `painel_interno.html` pede a senha definida em `ADMIN_PASSWORD` antes de liberar o painel. O Totem (`index.html`) continua sem login (RF: o cliente emite a senha sem autenticação).
+
+- `POST /api/auth/login` com `{ "senha": "..." }` devolve um token de sessão.
+- As ações do atendente (`chamar`, `chamar-novamente`, `iniciar`, `finalizar`, `nao-compareceu`) exigem o header `Authorization: Bearer <token>`.
+- Após 5 senhas erradas, o IP fica bloqueado por 1 minuto.
+- A sessão vale enquanto a aba estiver aberta (ou até `ADMIN_SESSAO_HORAS`); o botão de sair no topo encerra a sessão.
 
 ---
 

@@ -7,7 +7,30 @@
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 </head>
-<body class="atendente-standalone">
+<body class="atendente-standalone bloqueado">
+
+  <!-- Tela de Login do Painel Interno (cobre a página até a senha ser validada) -->
+  <div id="login-overlay" class="login-overlay">
+    <form id="login-form" class="login-card" onsubmit="adminApp.entrar(event)" autocomplete="off">
+      <h1 class="login-brand">NassauTickets</h1>
+      <p class="login-subtitle">Acesso ao painel interno</p>
+
+      <label for="login-senha" class="login-label">Senha</label>
+      <div class="login-input-wrap">
+        <input id="login-senha" type="password" class="login-input" placeholder="Digite a senha" required autofocus>
+        <button type="button" class="login-eye" aria-label="Mostrar senha" onclick="adminApp.alternarVisibilidadeSenha()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+
+      <p id="login-erro" class="login-erro" role="alert"></p>
+
+      <button id="login-btn" type="submit" class="cta-call-btn login-submit">Entrar</button>
+    </form>
+  </div>
 
   <!-- Topo Operacional -->
   <header class="mobile-header">
@@ -20,6 +43,13 @@
       <div class="header-actions">
         <button id="theme-toggle-btn" class="theme-btn" aria-label="Alternar Tema" onclick="adminApp.toggleTheme()">
           <span id="theme-icon">🌙</span>
+        </button>
+        <button id="logout-btn" class="theme-btn" aria-label="Sair" title="Sair" onclick="adminApp.sair()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
         </button>
       </div>
     </div>
@@ -216,20 +246,119 @@
   <!-- Script Embutido do Atendente & Gestão chamando o Backend Node.js -->
   <script>
     const API_BASE = 'http://localhost:3000/api';
+    const TOKEN_KEY = 'nassau_admin_token';
 
     const adminApp = {
       isDarkTheme: false,
       timerInterval: null,
+      syncInterval: null,
       secondsElapsed: 0,
       currentGuiche: 'Guichê 01',
       currentTicket: null,
 
-      init() {
+      async init() {
         this.setupTheme();
         this.setupNavigation();
         this.loadGuiche();
+
+        // Se já existe uma sessão válida nesta aba, entra direto
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        if (token && await this.tokenValido(token)) {
+          this.liberarAcesso();
+        } else {
+          this.mostrarLogin();
+        }
+      },
+
+      // ---------- Autenticação ----------
+
+      async tokenValido(token) {
+        try {
+          const res = await fetch(`${API_BASE}/auth/verificar`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      },
+
+      async entrar(event) {
+        event.preventDefault();
+        const input = document.getElementById('login-senha');
+        const erro = document.getElementById('login-erro');
+        const btn = document.getElementById('login-btn');
+        erro.textContent = '';
+        btn.disabled = true;
+        btn.textContent = 'Verificando...';
+
+        try {
+          const res = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ senha: input.value })
+          });
+          const dados = await res.json();
+          if (res.ok && dados.token) {
+            sessionStorage.setItem(TOKEN_KEY, dados.token);
+            input.value = '';
+            this.liberarAcesso();
+          } else {
+            erro.textContent = dados.erro || 'Não foi possível entrar.';
+            input.select();
+          }
+        } catch (e) {
+          erro.textContent = 'Erro de conexão com o servidor.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Entrar';
+        }
+      },
+
+      sair(mensagem) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        this.stopTimer();
+        if (this.syncInterval) {
+          clearInterval(this.syncInterval);
+          this.syncInterval = null;
+        }
+        this.currentTicket = null;
+        this.resetTerminalView();
+        this.mostrarLogin(mensagem);
+      },
+
+      mostrarLogin(mensagem) {
+        document.body.classList.add('bloqueado');
+        document.getElementById('login-overlay').classList.remove('hidden');
+        document.getElementById('login-erro').textContent = mensagem || '';
+        document.getElementById('login-senha').focus();
+      },
+
+      liberarAcesso() {
+        document.body.classList.remove('bloqueado');
+        document.getElementById('login-overlay').classList.add('hidden');
         this.startSync();
       },
+
+      alternarVisibilidadeSenha() {
+        const input = document.getElementById('login-senha');
+        input.type = input.type === 'password' ? 'text' : 'password';
+        input.focus();
+      },
+
+      // fetch que envia o token e volta ao login se a sessão expirar
+      async authFetch(url, options = {}) {
+        const token = sessionStorage.getItem(TOKEN_KEY);
+        const headers = { ...(options.headers || {}), 'Authorization': `Bearer ${token}` };
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          this.sair('Sessão expirada. Digite a senha novamente.');
+          throw new Error('não autorizado');
+        }
+        return res;
+      },
+
+      // ---------- Tema / Navegação ----------
 
       setupTheme() {
         const saved = localStorage.getItem('labcare_theme');
@@ -293,7 +422,7 @@
         }
 
         try {
-          const res = await fetch(`${API_BASE}/senhas/chamar`, {
+          const res = await this.authFetch(`${API_BASE}/senhas/chamar`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ guiche: this.currentGuiche, atendente: 'João F.' })
@@ -306,14 +435,14 @@
             alert(dados.mensagem || dados.erro || 'Fila vazia.');
           }
         } catch (err) {
-          alert('Erro ao comunicar com o servidor.');
+          if (err.message !== 'não autorizado') alert('Erro ao comunicar com o servidor.');
         }
       },
 
       async chamarNovamente() {
         if (!this.currentTicket) return;
         try {
-          const res = await fetch(`${API_BASE}/senhas/${this.currentTicket.id}/chamar-novamente`, {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/chamar-novamente`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ guiche: this.currentGuiche })
@@ -329,7 +458,7 @@
       async iniciarAtendimento() {
         if (!this.currentTicket) return;
         try {
-          const res = await fetch(`${API_BASE}/senhas/${this.currentTicket.id}/iniciar`, {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/iniciar`, {
             method: 'PATCH'
           });
           const dados = await res.json();
@@ -347,7 +476,7 @@
       async finalizarAtendimento() {
         if (!this.currentTicket) return;
         try {
-          const res = await fetch(`${API_BASE}/senhas/${this.currentTicket.id}/finalizar`, {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/finalizar`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ guiche: this.currentGuiche })
@@ -365,7 +494,7 @@
       async marcarNaoCompareceu() {
         if (!this.currentTicket) return;
         try {
-          const res = await fetch(`${API_BASE}/senhas/${this.currentTicket.id}/nao-compareceu`, {
+          const res = await this.authFetch(`${API_BASE}/senhas/${this.currentTicket.id}/nao-compareceu`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ guiche: this.currentGuiche })
@@ -484,8 +613,9 @@
       },
 
       startSync() {
+        if (this.syncInterval) return;
         this.syncData();
-        setInterval(() => this.syncData(), 2000);
+        this.syncInterval = setInterval(() => this.syncData(), 2000);
       }
     };
 
