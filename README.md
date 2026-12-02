@@ -29,11 +29,12 @@ O projeto também tem como objetivo aplicar conhecimentos relacionados a:
 ## Membros
 
 | Nome | Matrícula | Papel |
-|---|---|---|
+| --- | --- | --- |
+| José Edeilson da Silva Júnior | 01805046 | Desenvolvedor |
 | Mateus França Toledo | 01800414 | Scrum Master |
-| Ygor Lopes de Queiroz | 01802997 | Documentador |
-| Victor Emanuel dos Santos Brito | 01807084 | Desenvolvedor |
 | Pedro Henrique de Oliveira Gomes | 01810750 | Testador |
+| Victor Emanuel dos Santos Brito | 01807084 | Desenvolvedor |
+| Ygor Lopes de Queiroz | 01802997 | Documentador |
 
 ---
 
