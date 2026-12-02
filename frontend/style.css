@@ -780,3 +780,99 @@ body.atendente-standalone .mobile-body {
   min-height: calc(80vh - 4.5rem) !important;
   width: 100% !important;
 }
+
+
+/* ===== Login do Painel Interno ===== */
+body.bloqueado { overflow: hidden; }
+body.bloqueado .mobile-header,
+body.bloqueado .mobile-body,
+body.bloqueado .bottom-nav { visibility: hidden; }
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--bg-app);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-top: 4px solid #f5b041;
+  border-radius: 14px;
+  padding: 1.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(11, 60, 116, 0.15);
+}
+
+.login-brand {
+  font-size: 1.6rem;
+  font-weight: 900;
+  text-align: center;
+  color: #0b3c74;
+  letter-spacing: -0.02em;
+}
+body.dark-theme .login-brand { color: var(--primary); }
+
+.login-subtitle {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 0.35rem 0 1.5rem;
+}
+
+.login-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.login-input-wrap {
+  position: relative;
+  display: flex;
+}
+
+.login-input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.75rem 2.75rem 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+.login-input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.login-eye {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.35rem;
+  display: flex;
+}
+.login-eye:hover { color: var(--text-primary); }
+
+.login-erro {
+  min-height: 1.25rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sp-color);
+}
+
+.login-submit { width: 100%; }
