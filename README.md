@@ -4,7 +4,6 @@ Sistema Web para Controle de Atendimento desenvolvido como projeto acadêmico da
 
 O **nassauTickets** tem como objetivo organizar e controlar o atendimento de um Laboratório de Análises Clínicas por meio da emissão, gerenciamento e chamada de senhas.
 
-> **Status do projeto:** Em desenvolvimento — Primeira fase.
 
 ----
 
